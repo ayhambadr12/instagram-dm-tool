@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaDM Automation — Dashboard</title>
+  <meta name="description" content="Automate Instagram comment replies and direct messages based on keywords. ManyChat-style automation using the official Instagram Graph API." />
+
+  <!-- Preconnect for performance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link rel="stylesheet" href="/static/app.css" />
+
+  <!-- Favicon: gradient Instagram-style -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><defs><linearGradient id=%22g%22 x1=%220%22 y1=%221%22 x2=%221%22 y2=%220%22><stop offset=%220%25%22 stop-color=%22%23833ab4%22/><stop offset=%2250%25%22 stop-color=%22%23fd1d1d%22/><stop offset=%22100%25%22 stop-color=%22%23fcb045%22/></linearGradient></defs><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22url(%23g)%22/><text x=%2250%25%22 y=%2258%25%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22 font-size=%2220%22>📸</text></svg>" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     APP SHELL
+     ═══════════════════════════════════════════════════════════ -->
+<div class="app-layout">
+
+  <!-- ── Top Bar ─────────────────────────────────────────── -->
+  <header class="topbar" role="banner">
+    <a href="/dashboard" class="topbar-logo" aria-label="InstaDM Automation Home">
+      <div class="topbar-logo-icon" aria-hidden="true">📸</div>
+      <div>
+        <div class="topbar-title">InstaDM Automation</div>
+        <div class="topbar-subtitle">Powered by Instagram Graph API</div>
+      </div>
+    </a>
+
+    <div class="topbar-spacer"></div>
+
+    <!-- Live stats pills -->
+    <div class="topbar-stats" role="region" aria-label="Dashboard statistics">
+      <div class="stat-pill">
+        <span class="stat-dot" aria-hidden="true"></span>
+        <strong id="stat-active">—</strong> active
+      </div>
+      <div class="stat-pill">
+        🎯 <strong id="stat-total">—</strong> total
+      </div>
+      <div class="stat-pill">
+        ✉️ <strong id="stat-processed">—</strong> processed
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <nav class="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar-section-label">Navigation</div>
+
+    <button
+      id="nav-settings"
+      class="nav-btn active"
+      data-tab="settings"
+      aria-selected="true"
+      title="Settings"
+    >
+      <span class="nav-icon" aria-hidden="true">⚙️</span>
+      Settings
+    </button>
+
+    <button
+      id="nav-campaigns"
+      class="nav-btn"
+      data-tab="campaigns"
+      aria-selected="false"
+      title="Campaigns"
+    >
+      <span class="nav-icon" aria-hidden="true">🚀</span>
+      Campaigns
+    </button>
+
+    <div class="sidebar-section-label" style="margin-top:auto">Resources</div>
+
+    <a
+      href="/docs"
+      class="nav-btn"
+      target="_blank"
+      rel="noopener"
+      title="API Docs"
+      style="text-decoration:none"
+    >
+      <span class="nav-icon" aria-hidden="true">📖</span>
+      API Docs
+    </a>
+
+    <a
+      href="/health"
+      class="nav-btn"
+      target="_blank"
+      rel="noopener"
+      title="Health Check"
+      style="text-decoration:none"
+    >
+      <span class="nav-icon" aria-hidden="true">💚</span>
+      Health
+    </a>
+  </nav>
+
+  <!-- ── Main Content ─────────────────────────────────────── -->
+  <main class="main-content" role="main" id="main-content">
+
+    <!-- ════════════════════════════════════════════════════
+         TAB 1: SETTINGS
+         ════════════════════════════════════════════════════ -->
+    <section id="tab-settings" class="tab-panel active" aria-label="Settings">
+
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">⚙️ Settings</h1>
+          <p class="section-desc">Connect your Instagram Business Account to the Graph API</p>
+        </div>
+      </div>
+
+      <!-- Warning callout -->
+      <div class="callout callout-warn" role="alert">
+        <span class="callout-icon">⚠️</span>
+        <div>
+          <strong>Credentials are stored in your local database.</strong><br/>
+          Never share your Access Token publicly. Tokens expire every 60 days — see the README for refresh instructions.
+        </div>
+      </div>
+
+      <!-- Info callout -->
+      <div class="callout callout-info">
+        <span class="callout-icon">ℹ️</span>
+        <div>
+          Need to set up a Facebook Developer App? Follow the complete step-by-step guide in <strong>README.md</strong> included with this project.
+        </div>
+      </div>
+
+      <form id="settings-form" novalidate>
+        <div class="card">
+          <h2 style="font-size:15px;font-weight:600;margin-bottom:20px;color:var(--text-secondary);">
+            Instagram Graph API Credentials
+          </h2>
+
+          <div class="settings-grid">
+            <div class="form-group full-width">
+              <label class="form-label" for="cfg-token">
+                Long-lived User Access Token
+                <span>— expires after 60 days</span>
+              </label>
+              <input
+                type="password"
+                id="cfg-token"
+                name="access_token"
+                class="form-input"
+                placeholder="EAAxxxxxxxxxxxxx..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <p class="form-hint">
+                Generate at <strong>developers.facebook.com → Graph API Explorer</strong> and exchange for a long-lived token.
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cfg-page-id">Facebook Page ID</label>
+              <input
+                type="text"
+                id="cfg-page-id"
+                name="page_id"
+                class="form-input"
+                placeholder="1234567890"
+                autocomplete="off"
+              />
+              <p class="form-hint">
+                Found in your Facebook Page settings → About → Page ID.
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cfg-ig-account">Instagram Business Account ID</label>
+              <input
+                type="text"
+                id="cfg-ig-account"
+                name="instagram_account_id"
+                class="form-input"
+                placeholder="9876543210"
+                autocomplete="off"
+              />
+              <p class="form-hint">
+                Query via Graph API: <code style="font-size:11px;color:var(--text-link)">/me/accounts → instagram_business_account → id</code>
+              </p>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div style="display:flex;justify-content:flex-end">
+            <button
+              type="submit"
+              id="save-settings-btn"
+              class="btn btn-primary btn-lg"
+            >
+              💾 Save Settings
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Webhook info card -->
+      <div class="card" style="margin-top:20px">
+        <h2 style="font-size:15px;font-weight:600;margin-bottom:16px;color:var(--text-secondary);">
+          🔗 Webhook Configuration
+        </h2>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:12px">
+          Configure this URL as your Facebook Webhook Callback URL in the
+          <strong>Instagram Graph API → Webhooks</strong> product panel:
+        </p>
+        <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-input);border-radius:var(--radius-sm);border:1px solid var(--border-subtle);">
+          <code style="font-size:13px;color:var(--text-link);flex:1;word-break:break-all" id="webhook-url"></code>
+          <button
+            class="btn btn-secondary btn-sm"
+            onclick="copyWebhookUrl()"
+            id="copy-webhook-btn"
+            title="Copy webhook URL"
+          >📋 Copy</button>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:8px">
+          Subscribe to: <strong>comments</strong> field. Set your <code style="color:var(--text-link)">WEBHOOK_VERIFY_TOKEN</code> in the <strong>.env</strong> file.
+        </p>
+      </div>
+    </section>
+
+
+    <!-- ════════════════════════════════════════════════════
+         TAB 2: CAMPAIGNS
+         ════════════════════════════════════════════════════ -->
+    <section id="tab-campaigns" class="tab-panel" aria-label="Campaigns">
+
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">🚀 Campaigns</h1>
+          <p class="section-desc">Automate replies + DMs triggered by comment keywords</p>
+        </div>
+        <button
+          class="btn btn-primary"
+          id="add-campaign-btn"
+          onclick="openAddModal()"
+          aria-label="Add new campaign"
+        >
+          ✨ New Campaign
+        </button>
+      </div>
+
+      <!-- Campaign grid (rendered by JS) -->
+      <div class="campaign-grid" id="campaign-grid" role="list" aria-label="Campaigns list">
+        <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted)">
+          <div class="spinner" style="width:28px;height:28px;border-width:3px"></div>
+          <p style="margin-top:12px">Loading…</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main><!-- /main-content -->
+</div><!-- /app-layout -->
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     CAMPAIGN MODAL
+     ═══════════════════════════════════════════════════════════ -->
+<div
+  id="campaign-modal"
+  class="modal-overlay hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-title"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">✨ New Campaign</h2>
+      <button class="modal-close" id="modal-close-btn" aria-label="Close modal">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <form id="campaign-form" novalidate>
+
+        <!-- Name -->
+        <div class="form-group">
+          <label class="form-label" for="campaign-name">Campaign Name</label>
+          <input
+            type="text"
+            id="campaign-name"
+            class="form-input"
+            placeholder="e.g. Summer Giveaway Keywords"
+            required
+          />
+        </div>
+
+        <!-- Post ID -->
+        <div class="form-group">
+          <label class="form-label" for="campaign-post-id">
+            Instagram Post ID (Media ID)
+            <span>— blurs to auto-fetch preview</span>
+          </label>
+          <input
+            type="text"
+            id="campaign-post-id"
+            class="form-input"
+            placeholder="17854360229135492"
+            required
+            autocomplete="off"
+          />
+          <p class="form-hint">
+            Get the Media ID via Graph API Explorer:
+            <code style="color:var(--text-link);font-size:11px">GET /{ig-user-id}/media?fields=id,permalink</code>
+          </p>
+
+          <!-- Post preview -->
+          <div id="post-preview-box" class="post-preview-box hidden" aria-live="polite"></div>
+        </div>
+
+        <!-- Keywords -->
+        <div class="form-group">
+          <label class="form-label" for="campaign-keywords">
+            Trigger Keywords
+            <span>— comma-separated, case-insensitive partial match</span>
+          </label>
+          <input
+            type="text"
+            id="campaign-keywords"
+            class="form-input"
+            placeholder="link, info, price, send me"
+            required
+          />
+          <p class="form-hint">
+            If a comment contains <em>any</em> of these words, the automation fires.
+          </p>
+        </div>
+
+        <!-- Comment reply -->
+        <div class="form-group">
+          <label class="form-label" for="campaign-comment-reply">
+            Public Comment Reply
+          </label>
+          <textarea
+            id="campaign-comment-reply"
+            class="form-textarea"
+            placeholder="Hey! 👋 I just sent you a DM with all the details. Check your inbox!"
+            required
+          ></textarea>
+        </div>
+
+        <!-- DM message -->
+        <div class="form-group">
+          <label class="form-label" for="campaign-dm-message">
+            Private DM Message
+          </label>
+          <textarea
+            id="campaign-dm-message"
+            class="form-textarea"
+            placeholder="Hi there! Thanks for your interest. Here's the link you asked for: https://example.com"
+            required
+          ></textarea>
+          <div class="callout callout-warn" style="margin-top:10px;margin-bottom:0">
+            <span class="callout-icon">⚠️</span>
+            <div style="font-size:12px">
+              DMs require <strong>instagram_manage_messages</strong> permission approved by Meta,
+              or the user must have messaged your business first.
+              See README for details.
+            </div>
+          </div>
+        </div>
+
+        <!-- Active toggle -->
+        <div style="display:flex;align-items:center;gap:10px;padding:12px 0">
+          <input type="checkbox" id="campaign-active" checked style="width:16px;height:16px;accent-color:#a78bfa;cursor:pointer" />
+          <label for="campaign-active" style="font-size:14px;font-weight:500;cursor:pointer">
+            Activate campaign immediately
+          </label>
+        </div>
+
+      </form>
+    </div><!-- /modal-body -->
+
+    <div class="modal-footer">
+      <button
+        class="btn btn-danger btn-sm"
+        id="modal-delete-btn"
+        style="display:none;margin-right:auto"
+        aria-label="Delete campaign"
+      >
+        🗑️ Delete
+      </button>
+      <button class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="modal-save-btn" form="campaign-form" type="submit">
+        💾 Save Campaign
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     TOAST CONTAINER
+     ═══════════════════════════════════════════════════════════ -->
+<div id="toast-container" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+
+<!-- Scripts -->
+<script src="/static/app.js"></script>
+<script>
+  // Set webhook URL dynamically
+  document.getElementById('webhook-url').textContent =
+    window.location.origin + '/webhook/instagram';
+
+  function copyWebhookUrl() {
+    const url = window.location.origin + '/webhook/instagram';
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('Webhook URL copied to clipboard!', 'success');
+    });
+  }
+</script>
+</body>
+</html>

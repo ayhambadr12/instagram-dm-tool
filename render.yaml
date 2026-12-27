@@ -1,0 +1,23 @@
+# render.yaml — Render.com deployment configuration
+# Docs: https://render.com/docs/yaml-spec
+
+services:
+  - type: web
+    name: instagram-dm-automation
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: INSTAGRAM_ACCESS_TOKEN
+        sync: false          # Set manually in Render dashboard
+      - key: INSTAGRAM_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: FACEBOOK_APP_SECRET
+        sync: false
+      - key: WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        value: sqlite:///./app.db
+      - key: PORT
+        value: "8000"
